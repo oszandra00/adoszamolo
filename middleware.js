@@ -43,7 +43,7 @@ button:hover{background:#52b8ad}
 <h1>Csak ügyfeleimnek</h1>
 <p>Ez az oldal a szerződéses ügyfeleimnek szól. Írd be a jelszót, amit e-mailben küldtem.</p>
 ${error ? '<p class="err">Ez nem a jó jelszó. Nézd meg még egyszer az e-mailt.</p>' : ''}
-<label>Jelszó<input type="password" name="jelszo" autocomplete="current-password" inputmode="numeric" required autofocus></label>
+<label>Jelszó<input type="password" name="jelszo" autocomplete="current-password" autocapitalize="characters" required autofocus></label>
 <button type="submit">Belépés</button>
 <p style="font-size:.9rem">Nincs meg a jelszó? Írj: <a href="mailto:olahalexandra97@gmail.com">olahalexandra97@gmail.com</a></p>
 </form></body></html>`;
