@@ -1,0 +1,483 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>KATA 2027 · adóflow ügyfeleknek</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/fonts.css">
+<style>
+/* Layout: egy hasábos ügyfélfüzet, számoló „lapokkal”; a számok táblázatos számjeggyel, a kulcsadat mindig jobbra igazítva */
+:root{
+  --bg:#f4f6f9; --paper:#ffffff; --ink:#17233f; --muted:#56607a; --line:#d7dde8;
+  --accent:#17233f; --accent-ink:#ffffff; --accent-soft:#e6f5f3;
+  --btn:#6ccac0; --btn-hover:#52b8ad; --btn-ink:#0c2a33;
+  --ok:#2c7a4b; --ok-soft:#e2f2e8; --warn:#9a6200; --warn-soft:#fbefd6; --bad:#a43a2f; --bad-soft:#f8e3e0;
+  --display:"Source Serif 4",Georgia,"Times New Roman",serif;
+  --body:"Source Sans 3","Segoe UI",Arial,sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.55;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 48px}
+.wrap{max-width:860px;margin:0 auto;display:flex;flex-direction:column;gap:28px}
+h1,h2,h3{font-family:var(--display);font-weight:600;text-wrap:balance;line-height:1.2;margin:0}
+h1{font-size:clamp(1.9rem,4.5vw,2.6rem)}
+h2{font-size:1.45rem}
+h3{font-size:1.05rem;font-family:var(--body);font-weight:600}
+p{margin:0}
+.eyebrow{font-size:.8rem;font-weight:600;color:#2c4a86}
+.site{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid var(--line)}
+.site a.logo{font-family:var(--display);font-size:1.35rem;font-weight:600;color:var(--ink);text-decoration:none}
+.site a.logo span{color:#2c4a86}
+.site a.home{font-size:.9rem;color:var(--muted)}
+.num{font-variant-numeric:tabular-nums}
+header.top{padding-top:36px;display:flex;flex-direction:column;gap:14px}
+.deadline{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:.98rem}
+.lead{font-size:1.08rem;color:var(--muted);max-width:62ch}
+.actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+button,.btn{font:inherit;font-weight:600;font-size:.95rem;border-radius:8px;border:1px solid var(--btn-hover);background:var(--btn);color:var(--btn-ink);padding:10px 16px;cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+button.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+button:not(.ghost):hover{background:var(--btn-hover)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+button:disabled{opacity:.55;cursor:default}
+.hint{font-size:.85rem;color:var(--muted)}
+section.sheet{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:clamp(18px,4vw,32px);display:flex;flex-direction:column;gap:18px;min-width:0}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.fact{background:var(--paper);padding:14px 16px;display:flex;flex-direction:column;gap:2px}
+.fact b{font-family:var(--display);font-size:1.35rem;font-weight:600}
+.fact span{font-size:.85rem;color:var(--muted)}
+ul.plain{margin:0;padding-left:1.2em;display:flex;flex-direction:column;gap:8px;max-width:68ch}
+.note{background:var(--accent-soft);border-radius:8px;padding:12px 14px;font-size:.92rem}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+label.f{display:flex;flex-direction:column;gap:6px;font-size:.9rem;font-weight:500;min-width:0}
+input[type=text],input[type=email],input[type=number],select,textarea{font:inherit;font-size:1rem;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 11px;width:100%;min-width:0}
+input.money{text-align:right;font-variant-numeric:tabular-nums}
+textarea{min-height:80px;resize:vertical}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;flex-wrap:wrap}
+.seg label{padding:8px 14px;cursor:pointer;font-size:.92rem;font-weight:500;display:flex;align-items:center;gap:6px}
+.seg input{accent-color:var(--accent)}
+.seg label:has(input:checked){background:var(--accent-soft)}
+.results{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.opt{border:1px solid var(--line);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.opt.best{border-color:var(--ok);box-shadow:inset 0 0 0 1px var(--ok)}
+.opt.na{opacity:.7}
+.opt .total{font-family:var(--display);font-size:1.6rem;font-weight:600}
+.opt dl{margin:0;display:grid;grid-template-columns:1fr auto;gap:4px 12px;font-size:.88rem}
+.opt dt{color:var(--muted)} .opt dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
+.pill{display:inline-block;font-size:.75rem;font-weight:600;border-radius:999px;padding:3px 10px;width:max-content}
+.pill.ok{background:var(--ok-soft);color:var(--ok)} .pill.warn{background:var(--warn-soft);color:var(--warn)} .pill.bad{background:var(--bad-soft);color:var(--bad)} .pill.n{background:var(--accent-soft);color:var(--accent)}
+.months{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:10px}
+.chart{display:grid;grid-template-columns:repeat(12,1fr);gap:6px;height:170px;align-items:end;position:relative;border-bottom:1px solid var(--line);padding-top:10px}
+.bar{background:var(--accent);border-radius:4px 4px 0 0;min-height:2px;position:relative}
+.bar.over{background:var(--bad)} .bar.near{background:var(--warn)}
+input.planned{color:var(--muted);font-style:italic}
+.bar.proj{opacity:.35;background-image:repeating-linear-gradient(135deg,transparent 0 5px,var(--paper) 5px 7px)}
+.limit{position:absolute;left:0;right:0;border-top:2px dashed var(--bad);pointer-events:none}
+.limit span{position:absolute;right:0;top:-1.45em;font-size:.75rem;color:var(--bad);font-weight:600;background:var(--paper);padding:0 4px}
+.chart-x{display:grid;grid-template-columns:repeat(12,1fr);gap:6px;font-size:.72rem;color:var(--muted);text-align:center}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
+.kpi{display:flex;flex-direction:column;gap:2px}
+.kpi b{font-size:1.25rem;font-variant-numeric:tabular-nums}
+.kpi span{font-size:.82rem;color:var(--muted)}
+fieldset{border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:0;display:flex;flex-direction:column;gap:10px;min-width:0}
+legend{font-weight:600;padding:0 6px;font-size:.92rem}
+.choice{display:flex;gap:10px;align-items:flex-start;font-size:.95rem}
+.choice input{margin-top:5px;accent-color:var(--accent)}
+.status{font-size:.92rem;font-weight:500;padding:10px 14px;border-radius:8px}
+.status.ok{background:var(--ok-soft);color:var(--ok)} .status.bad{background:var(--bad-soft);color:var(--bad)} .status.n{background:var(--accent-soft);color:var(--ink)}
+pre.out{white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:12px;font-size:.85rem;margin:0;overflow-x:auto}
+.tablewrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.88rem}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font-size:.75rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+footer{font-size:.82rem;color:var(--muted);display:flex;flex-direction:column;gap:6px}
+footer a{color:var(--accent)}
+@media (prefers-reduced-motion:no-preference){.bar{transition:height .3s ease}}
+
+/* Telefon */
+.seg label{min-height:44px}
+.summary{display:flex;flex-direction:column;gap:2px;padding:14px 16px;border-radius:10px;background:var(--ok-soft);color:var(--ink)}
+.summary b{font-family:var(--display);font-size:1.15rem}
+.summary span{font-size:.88rem;color:var(--muted)}
+@media (max-width:600px){
+  body{font-size:15px}
+  header.top{padding-top:20px}
+  .wrap{gap:18px}
+  section.sheet{padding:16px;gap:14px;border-radius:10px}
+  .grid2{grid-template-columns:1fr;gap:12px}
+  .seg{display:flex;width:100%}
+  .seg label{flex:1 1 0;justify-content:center;padding:8px 6px;text-align:center}
+  .results{grid-template-columns:1fr}
+  .opt.best{order:-1}
+  .opt.na{order:1}
+  .opt{padding:14px}
+  .opt .total{font-size:1.35rem}
+  .months{grid-template-columns:repeat(3,1fr);gap:8px}
+  .months label.f{font-size:.78rem;gap:4px}
+  .months input{padding:8px 6px;font-size:16px}
+  .chart{height:130px;gap:3px}
+  .chart-x{gap:3px;font-size:.62rem}
+  .kpis{grid-template-columns:1fr 1fr}
+  .facts{grid-template-columns:1fr 1fr}
+  .fact{padding:12px}
+  .fact b{font-size:1.1rem}
+  button,.btn{min-height:44px}
+  .actions button{flex:1 1 auto;justify-content:center}
+}
+@media (max-width:360px){.months{grid-template-columns:repeat(2,1fr)}.facts{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div class="site"><a class="logo" href="/">adó<span>flow</span></a><a class="home" href="/">← vissza a főoldalra</a></div>
+
+<header class="top">
+  <div class="eyebrow" id="firmLine">Könyvelőiroda · Csak szerződéses ügyfeleimnek</div>
+  <h1>Új KATA 2027-től: mit jelent ez neked?</h1>
+  <p class="lead">Ezen az oldalon összefoglalom a változásokat, kiszámolhatod, melyik adózási mód éri meg jobban, és e-mailben elküldheted nekem a döntésedet.</p>
+  <div class="deadline" id="deadlineBox"><span class="pill warn" id="deadlinePill">Határidő</span> <span>A nyilatkozatot <strong id="deadlineText1"></strong> küldd be.</span></div>
+</header>
+
+<section class="sheet" id="info">
+  <div class="eyebrow">Tájékoztató</div>
+  <h2>A legfontosabb változások</h2>
+  <div class="facts">
+    <div class="fact"><b class="num" id="fLimit">22 M Ft</b><span>éves bevételi határ (eddig 18 M Ft)</span></div>
+    <div class="fact"><b class="num" id="fMain">100 000 Ft</b><span>havi tételes adó főfoglalkozásban</span></div>
+    <div class="fact"><b class="num" id="fSide">50 000 Ft</b><span>havi tételes adó mellékfoglalkozásban</span></div>
+    <div class="fact"><b class="num">15%</b><span>kiegészítő adó a cégektől kapott bevétel után</span></div>
+  </div>
+  <ul class="plain">
+    <li><strong>Újra lehet cégeknek számlázni.</strong> A cégtől kapott bevétel 15%-a kiegészítő adó, de ebből levonható az éves tételes adó. Főfoglalkozásban kb. 8 millió, mellékfoglalkozásban kb. 4 millió forint céges bevételig így nem kell kiegészítő adót fizetni.</li>
+    <li><strong>A határ feletti bevétel után 40% különadó jár.</strong> Ha az évnek csak egy részében vagy katás, a határ a hónapok arányában kisebb.</li>
+    <li><strong>Kétéves átmenet.</strong> 2027. január 1. és 2028. december 31. között a régi KATA is választható. Ott a havi tételes adó 2027-ben 75 000 Ft, 2028-ban 100 000 Ft, a bevételi határ marad 18 millió, és cégeknek továbbra sem lehet számlázni.</li>
+    <li><strong>Mellékfoglalkozásban is választható</strong> az új KATA, alacsonyabb tételes adóval.</li>
+    <li><strong>Mikor jobb az átalányadó?</strong> Jellemzően magasabb bevételnél, sok céges ügyfélnél, vagy ha a tevékenységére magas (80–90%) költséghányad vonatkozik. Ezt az alábbi kalkulátor megmutatja.</li>
+  </ul>
+  <p class="note">A szabályokat a 2026. november 24-én elfogadott törvény alapján foglaltam össze. A végleges döntés előtt mindenképp egyeztess velem: a kalkulátor becslést ad, a családi és egyéb kedvezményeket nem veszi figyelembe.</p>
+</section>
+
+<section class="sheet" id="calc">
+  <div class="eyebrow">1. kalkulátor</div>
+  <h2>Melyik adózás éri meg jobban?</h2>
+  <p class="hint">Add meg a 2027-re várt bevételedet. A mezők példaadatokkal vannak kitöltve, írd át őket a sajátjaidra.</p>
+  <div class="grid2">
+    <div class="f" style="display:flex;flex-direction:column;gap:6px;font-size:.9rem;font-weight:500">Foglalkozás
+      <div class="seg" role="radiogroup" aria-label="Foglalkozás">
+        <label><input type="radio" name="occ" id="occMain" value="main" checked> Főfoglalkozás</label>
+        <label><input type="radio" name="occ" id="occSide" value="side"> Mellékfoglalkozás</label>
+      </div>
+    </div>
+    <label class="f" for="cMonths">Hány hónapig vállalkozol 2027-ben?
+      <select id="cMonths"></select></label>
+    <label class="f" for="cRev">Várható éves bevétel (Ft)
+      <input class="money" type="text" inputmode="numeric" id="cRev" value="12 000 000"></label>
+    <label class="f" for="cComp">Ebből cégektől (Ft)
+      <input class="money" type="text" inputmode="numeric" id="cComp" value="5 000 000"></label>
+    <label class="f" for="cCost">Átalányadó költséghányad
+      <select id="cCost">
+        <option value="0.45" selected>45% (általános)</option>
+        <option value="0.8">80% (pl. egyes ipari, építőipari tevékenységek)</option>
+        <option value="0.9">90% (kiskereskedelem)</option>
+      </select></label>
+  </div>
+  <div class="summary" id="summary" aria-live="polite"></div>
+  <div class="results" id="results"></div>
+  <p class="hint" id="calcNote"></p>
+</section>
+
+<section class="sheet" id="limit">
+  <div class="eyebrow">2. kalkulátor</div>
+  <h2>Mennyi maradt a bevételi keretből?</h2>
+  <p class="hint">Az 1. kalkulátorban megadott bevételt havonta egyenlően elosztva hozom át ide (halvány számok). Bármelyik hónapot átírhatod a tényleges bevételedre, és az 1. kalkulátor módosítása ezt a számot már nem írja felül. Az adatok csak a te böngésződben maradnak meg.</p>
+  <div class="actions">
+    <div class="seg" role="radiogroup" aria-label="Melyik KATA">
+      <label><input type="radio" name="lk" id="lkNew" value="new" checked> Új KATA (22 M Ft)</label>
+      <label><input type="radio" name="lk" id="lkOld" value="old"> Régi KATA (18 M Ft)</label>
+    </div>
+    <button type="button" class="ghost" id="clearMonths">Visszaállítás az 1. kalkulátor szerint</button>
+  </div>
+  <div class="months" id="monthInputs"></div>
+  <div>
+    <div class="chart" id="chart" aria-hidden="true"></div>
+    <div class="chart-x" id="chartX"></div>
+  </div>
+  <div class="kpis" id="kpis" aria-live="polite"></div>
+  <p class="hint" id="projNote"></p>
+</section>
+
+<section class="sheet" id="decl">
+  <div class="eyebrow">Nyilatkozat</div>
+  <h2>Hogyan szeretnél adózni 2027-ben?</h2>
+  <p class="hint"><strong>Határidő: <span id="deadlineText2"></span>.</strong> Kérlek, töltsd ki, és küldd el nekem. A gomb megnyitja a levelezőprogramodat a kitöltött nyilatkozattal. Ha később meggondolod magad, küldd el újra: az utolsó változatot veszem figyelembe.</p>
+  <form id="declForm" novalidate style="display:flex;flex-direction:column;gap:16px">
+    <div class="grid2">
+      <label class="f" for="dName">Név / vállalkozás neve
+        <input type="text" id="dName" autocomplete="name" required></label>
+      <label class="f" for="dTax">Adószám
+        <input type="text" id="dTax" inputmode="numeric" placeholder="12345678-1-12" required></label>
+      <label class="f" for="dEmail">E-mail-cím
+        <input type="email" id="dEmail" autocomplete="email" required></label>
+      <label class="f" for="dRev">Várható éves bevétel 2027-ben (Ft)
+        <input class="money" type="text" inputmode="numeric" id="dRev"></label>
+    </div>
+    <fieldset>
+      <legend>Választott adózási mód</legend>
+      <label class="choice"><input type="radio" name="dChoice" value="Új KATA" id="dc1"> <span>Az új KATA szerint szeretnék adózni 2027. január 1-jétől.</span></label>
+      <label class="choice"><input type="radio" name="dChoice" value="Régi KATA (átmeneti)" id="dc2"> <span>Maradok a régi KATA-ban az átmeneti időszakban.</span></label>
+      <label class="choice"><input type="radio" name="dChoice" value="Átalányadó" id="dc3"> <span>Átalányadózást választok.</span></label>
+      <label class="choice"><input type="radio" name="dChoice" value="Konzultációt kérek" id="dc4"> <span>Még nem döntöttem, személyes egyeztetést kérek.</span></label>
+    </fieldset>
+    <fieldset>
+      <legend>Foglalkozás</legend>
+      <div class="seg">
+        <label><input type="radio" name="dOcc" value="Főfoglalkozás" id="do1" checked> Főfoglalkozás</label>
+        <label><input type="radio" name="dOcc" value="Mellékfoglalkozás" id="do2"> Mellékfoglalkozás</label>
+      </div>
+      <label class="choice"><input type="checkbox" id="dComp"> <span>2027-ben cégeknek is fogok számlázni.</span></label>
+    </fieldset>
+    <label class="f" for="dNote">Megjegyzés, kérdés (nem kötelező)
+      <textarea id="dNote"></textarea></label>
+    <label class="choice"><input type="checkbox" id="dAck" required> <span>Elolvastam a tájékoztatót, és tudomásul veszem, hogy a kalkulátor becslést ad.</span></label>
+    <div class="actions"><button type="submit" id="dSubmit">Nyilatkozat elküldése e-mailben</button></div>
+    <div id="dStatus" class="status" hidden></div>
+    <div id="fallback" hidden style="display:flex;flex-direction:column;gap:10px">
+      <p class="hint">Másold ki a nyilatkozatot, és küldd el e-mailben erre a címre: <strong id="fbEmail"></strong></p>
+      <pre class="out" id="fbText"></pre>
+      <div class="actions"><button type="button" class="ghost" id="fbCopy">Szöveg másolása</button></div>
+    </div>
+  </form>
+</section>
+
+<footer>
+  <strong style="color:var(--ink)">Jogszabályi háttér</strong>
+  <ul class="plain" style="font-size:inherit;gap:4px">
+    <li><b>Új KATA:</b> a kisadózó egyéni vállalkozók tételes adójáról szóló, az Országgyűlés által 2026. november 24-én elfogadott törvény (T/928. számú törvényjavaslat). A törvény számát a Magyar Közlönyben történő kihirdetés után feltüntetem.</li>
+    <li><b>Régi KATA és átmeneti időszak:</b> 2022. évi XIII. törvény a kisadózó vállalkozók tételes adójáról, valamint az új törvény átmeneti rendelkezései.</li>
+    <li><b>Átalányadózás:</b> 1995. évi CXVII. törvény a személyi jövedelemadóról (Szja tv.) 50–57. §, a költséghányad: 53. §; a 45%-os költséghányad: 2025. évi LXXXIV. törvény 3. § a) pont.</li>
+    <li><b>Társadalombiztosítási járulék:</b> 2019. évi CXXII. törvény (Tbj.).</li>
+    <li><b>Szociális hozzájárulási adó:</b> 2018. évi LII. törvény (Szocho tv.).</li>
+    <li><b>Minimálbér 2027:</b> a Versenyszféra és a Kormány Állandó Konzultációs Fórumán bejelentett 347 000 Ft; a kormányrendelet kihirdetése után pontosítom.</li>
+  </ul>
+  <span>Utoljára frissítve: 2026. november 30.</span>
+  <span>Ez a tájékoztató nem minősül egyedi adótanácsadásnak.</span>
+  <span>adóflow · Némethné Oláh Alexandra · <a href="mailto:olahalexandra97@gmail.com">olahalexandra97@gmail.com</a> · 06 70 648 4202</span>
+</footer>
+</div>
+
+<script>
+/* ===== BEÁLLÍTÁSOK: itt írható át az iroda neve és minden adóparaméter ===== */
+const CONFIG = {
+  firmName: "adóflow · Némethné Oláh Alexandra",
+  firmEmail: "olahalexandra97@gmail.com",
+  deadline: "2026-12-04T23:59:59+01:00",   // nyilatkozat beküldési határideje
+  deadlineText: "december 4. (péntek) éjfélig",
+  newKata: { limit: 22000000, monthlyMain: 100000, monthlySide: 50000, compRate: 0.15, overRate: 0.40 },
+  oldKata: { limit: 18000000, monthly: 75000, overRate: 0.40 },
+  minWage: 347000,             // 2027-es minimálbér (bejelentett)
+  flat: { szja: 0.15, tb: 0.185, szocho: 0.13, szochoMinMult: 1.125 }
+};
+/* ========================================================================== */
+
+const $ = id => document.getElementById(id);
+const fmt = n => Math.round(n).toLocaleString("hu-HU").replace(/ /g," ") + " Ft";
+const parse = s => { const v = parseInt(String(s).replace(/[^\d]/g,""),10); return isNaN(v) ? 0 : v; };
+const short = n => (n/1e6).toLocaleString("hu-HU",{maximumFractionDigits:1}) + " M Ft";
+const store = { get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}}, set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}} };
+
+$("firmLine").textContent = CONFIG.firmName + " · Csak szerződéses ügyfeleimnek";
+$("fbEmail").textContent = CONFIG.firmEmail;
+const DEADLINE = new Date(CONFIG.deadline);
+$("deadlineText1").textContent = CONFIG.deadlineText; $("deadlineText2").textContent = CONFIG.deadlineText;
+(function(){ const left = DEADLINE - new Date(); const p = $("deadlinePill");
+  if (left < 0) { p.className = "pill bad"; p.textContent = "A határidő lejárt"; }
+  else { const d = Math.floor(left / 864e5), h = Math.floor(left % 864e5 / 36e5); p.textContent = "Még " + (d ? d + " nap " : "") + h + " óra"; } })();
+
+/* money inputs: thousands separators */
+document.querySelectorAll("input.money").forEach(el => el.addEventListener("blur", () => { if (el.value.trim()) el.value = parse(el.value).toLocaleString("hu-HU").replace(/ /g," "); }));
+
+/* ---------- 1. kalkulátor ---------- */
+for (let m = 12; m >= 1; m--) { const o = document.createElement("option"); o.value = m; o.textContent = m === 12 ? "Egész évben (12 hónap)" : m + " hónapig"; $("cMonths").appendChild(o); }
+
+function calc() {
+  const main = $("occMain").checked;
+  const months = +$("cMonths").value;
+  const rev = parse($("cRev").value);
+  const comp = Math.min(parse($("cComp").value), rev);
+  const kh = +$("cCost").value;
+  const share = months / 12;
+  const out = [];
+
+  // Új KATA
+  const nk = CONFIG.newKata;
+  const nTetel = (main ? nk.monthlyMain : nk.monthlySide) * months;
+  const nLimit = nk.limit * share;
+  const nOver = Math.max(0, rev - nLimit) * nk.overRate;
+  const nComp = Math.max(0, comp * nk.compRate - nTetel);
+  out.push({ key:"new", name:"Új KATA", total:nTetel+nOver+nComp, ok:true,
+    rows:[["Tételes adó", nTetel],["Kiegészítő adó (céges bevétel)", nComp],["Különadó a határ felett", nOver]],
+    tag: rev > nLimit ? ["warn","Túllépi a " + short(nLimit) + " határt"] : null });
+
+  // Régi KATA
+  const ok = CONFIG.oldKata;
+  const oOk = main && comp === 0;
+  const oTetel = ok.monthly * months, oLimit = ok.limit * share, oOver = Math.max(0, rev - oLimit) * ok.overRate;
+  out.push({ key:"old", name:"Régi KATA (átmeneti)", total:oTetel+oOver, ok:oOk,
+    rows:[["Tételes adó (75 000 Ft/hó)", oTetel],["Különadó a határ felett", oOver]],
+    tag: !oOk ? ["bad", !main ? "Csak főfoglalkozásban választható" : "Cégnek számlázva nem választható"] : (rev > oLimit ? ["warn","Túllépi a " + short(oLimit) + " határt"] : null) });
+
+  // Átalányadó
+  const f = CONFIG.flat, mw = CONFIG.minWage;
+  const inc = rev * (1 - kh);
+  const exempt = mw * 12 / 2 * share;
+  const base = Math.max(0, inc - exempt);
+  const szja = base * f.szja;
+  const tb = (main ? Math.max(base, mw * months) : base) * f.tb;
+  const szocho = (main ? Math.max(base, mw * f.szochoMinMult * months) : base) * f.szocho;
+  out.push({ key:"flat", name:"Átalányadó", total:szja+tb+szocho, ok:true,
+    rows:[["Jövedelem (" + Math.round((1-kh)*100) + "%)", inc],["Adómentes rész", -Math.min(inc, exempt)],["Szja 15%", szja],["TB-járulék 18,5%", tb],["Szocho 13%", szocho]], tag:null });
+
+  const valid = out.filter(o => o.ok);
+  const best = valid.reduce((a,b) => a.total <= b.total ? a : b);
+  const others = valid.filter(o => o !== best).sort((a,b) => a.total - b.total);
+  const sm = $("summary"); sm.replaceChildren();
+  const sb = document.createElement("b"); sb.textContent = "Legolcsóbb: " + best.name + ", évi " + fmt(best.total);
+  const ss = document.createElement("span"); ss.textContent = others.length ? (fmt(others[0].total - best.total) + "-tal kevesebb, mint a(z) " + others[0].name + ". Részletek lent.") : "";
+  sm.append(sb, ss);
+  const box = $("results"); box.replaceChildren();
+  out.forEach(o => {
+    const d = document.createElement("div"); d.className = "opt" + (o === best ? " best" : "") + (o.ok ? "" : " na");
+    const h = document.createElement("h3"); h.textContent = o.name; d.appendChild(h);
+    if (o === best) { const p = document.createElement("span"); p.className = "pill ok"; p.textContent = "Ennél fizet a legkevesebbet"; d.appendChild(p); }
+    if (o.tag) { const p = document.createElement("span"); p.className = "pill " + o.tag[0]; p.textContent = o.tag[1]; d.appendChild(p); }
+    const t = document.createElement("div"); t.className = "total num"; t.textContent = o.ok ? fmt(o.total) : "—"; d.appendChild(t);
+    const sub = document.createElement("div"); sub.className = "hint num"; sub.textContent = o.ok ? "havonta átlagosan " + fmt(o.total / months) : "ebben a helyzetben nem választható"; d.appendChild(sub);
+    const dl = document.createElement("dl");
+    o.rows.forEach(([k,v]) => { const dt = document.createElement("dt"); dt.textContent = k; const dd = document.createElement("dd"); dd.textContent = fmt(v); dl.append(dt, dd); });
+    d.appendChild(dl); box.appendChild(d);
+  });
+  $("calcNote").textContent = "Becslés éves szinten, " + months + " hónapra. Átalányadónál főfoglalkozásban a minimum járulékalappal (minimálbér: " + fmt(mw) + "/hó) számolok; az átalányadó bevételi határa a minimálbér éves összegének tízszerese (kb. " + short(mw*12*10) + "). Kedvezményeket nem tartalmaz.";
+  if (window.planReady) syncPlan();
+  if (!$("dRev").value) $("dRev").placeholder = rev.toLocaleString("hu-HU").replace(/ /g," ");
+}
+["occMain","occSide","cMonths","cCost"].forEach(id => $(id).addEventListener("change", calc));
+["cRev","cComp"].forEach(id => $(id).addEventListener("input", calc));
+calc();
+
+/* ---------- 2. kalkulátor: keretfigyelő (az 1. kalkulátor adataiból, szerkeszthetően) ---------- */
+const MONTHS = ["Január","Február","Március","Április","Május","Június","Július","Augusztus","Szeptember","Október","November","December"];
+const SHORT = ["jan","feb","márc","ápr","máj","jún","júl","aug","szept","okt","nov","dec"];
+const fmtIn = n => n ? Math.round(n).toLocaleString("hu-HU").replace(/ /g," ") : "";
+const saved = store.get("kata-months-v2") || {};
+let userVals = Array.isArray(saved.vals) && saved.vals.length === 12 ? saved.vals : Array(12).fill(0);
+let edited = Array.isArray(saved.edited) && saved.edited.length === 12 ? saved.edited : Array(12).fill(false);
+let plan = Array(12).fill(0);
+const save = () => store.set("kata-months-v2", { vals:userVals, edited });
+const monthVal = i => edited[i] ? userVals[i] : plan[i];
+
+MONTHS.forEach((m,i) => {
+  const l = document.createElement("label"); l.className = "f"; l.htmlFor = "m" + i; l.textContent = matchMedia("(max-width:600px)").matches ? SHORT[i] : m;
+  const inp = document.createElement("input"); inp.type = "text"; inp.inputMode = "numeric"; inp.id = "m" + i; inp.className = "money"; inp.placeholder = "0";
+  inp.addEventListener("input", () => {
+    if (inp.value.trim() === "") { edited[i] = false; userVals[i] = 0; }
+    else { edited[i] = true; userVals[i] = parse(inp.value); }
+    inp.classList.toggle("planned", !edited[i]); save(); drawLimit();
+  });
+  inp.addEventListener("blur", () => { inp.value = fmtIn(monthVal(i)); inp.classList.toggle("planned", !edited[i]); });
+  l.appendChild(inp); $("monthInputs").appendChild(l);
+  const x = document.createElement("span"); x.textContent = SHORT[i]; $("chartX").appendChild(x);
+});
+
+function syncPlan() {
+  const months = +$("cMonths").value;
+  const rev = parse($("cRev").value);
+  plan = MONTHS.map((_,i) => i < months ? rev / months : 0);
+  MONTHS.forEach((_,i) => { const inp = $("m"+i); if (!edited[i] && document.activeElement !== inp) inp.value = fmtIn(plan[i]); inp.classList.toggle("planned", !edited[i]); });
+  drawLimit();
+}
+window.planReady = true;
+
+$("clearMonths").addEventListener("click", () => { edited = Array(12).fill(false); userVals = Array(12).fill(0); save(); syncPlan(); });
+["lkNew","lkOld"].forEach(id => $(id).addEventListener("change", drawLimit));
+
+function drawLimit() {
+  const months = +$("cMonths").value;
+  const base = $("lkOld").checked ? CONFIG.oldKata.limit : CONFIG.newKata.limit;
+  const limit = base * months / 12;
+  const vals = MONTHS.map((_,i) => monthVal(i));
+  let cum = 0; const cums = vals.map(v => cum += v);
+  const total = cum;
+  const nEdited = edited.filter(Boolean).length;
+  const actual = vals.reduce((a,v,i) => edited[i] ? a + v : a, 0);
+  const top = Math.max(limit, total, 1) * 1.08;
+  const ch = $("chart"); ch.replaceChildren();
+  cums.forEach((c,i) => {
+    const b = document.createElement("div"); b.className = "bar" + (edited[i] ? "" : " proj") + (c > limit ? " over" : c > limit * .85 ? " near" : "");
+    b.style.height = (c / top * 100) + "%";
+    b.title = MONTHS[i] + ": eddig összesen " + fmt(c) + (edited[i] ? " (tényleges)" : " (tervezett)"); ch.appendChild(b);
+  });
+  const ln = document.createElement("div"); ln.className = "limit"; ln.style.bottom = (limit / top * 100) + "%";
+  const ls = document.createElement("span"); ls.textContent = "Keret: " + short(limit); ln.appendChild(ls); ch.appendChild(ln);
+
+  let pill;
+  if (actual > limit) pill = ["bad","Túllépted a keretet"];
+  else if (total > limit) pill = ["warn","Az éves terv szerint túllépnéd a keretet"];
+  else if (total > limit * .85) pill = ["warn","Közel a kerethez"];
+  else pill = ["ok","Kereten belül"];
+  const k = $("kpis"); k.replaceChildren();
+  const add = (val, lab, cls) => { const d = document.createElement("div"); d.className = "kpi"; const b = document.createElement("b"); b.textContent = val; if (cls) b.style.color = cls; const s = document.createElement("span"); s.textContent = lab; d.append(b, s); k.appendChild(d); };
+  const pd = document.createElement("div"); pd.className = "kpi"; const p = document.createElement("span"); p.className = "pill " + pill[0]; p.textContent = pill[1]; pd.appendChild(p);
+  const ps = document.createElement("span"); ps.textContent = months === 12 ? "egész évre (12 hónap)" : months + " hónapra"; pd.appendChild(ps); k.appendChild(pd);
+  add(fmt(total), "várható éves bevétel");
+  add(fmt(limit), "keret " + months + " hónapra");
+  add(fmt(Math.max(0, limit - total)), "maradék keret");
+  if (nEdited) add(fmt(actual), "tényleges bevétel (" + nEdited + " átírt hónap)");
+  if (total > limit) add(fmt((total - limit) * CONFIG.newKata.overRate), "várható 40% különadó", "var(--bad)");
+  $("projNote").textContent = (nEdited < 12 ? "Halvány oszlop és dőlt szám: az 1. kalkulátorból átvett, havonta egyenlően elosztott bevétel. Teli oszlop: az általad átírt, tényleges hónap. " : "") +
+    (months < 12 ? "Mivel " + months + " hónapig vállalkozol, a keret arányosan kisebb, és a bevételt januártól számolva osztom el." : "");
+}
+syncPlan();
+
+/* ---------- Nyilatkozat + iroda nézet ---------- */
+function val(name){ const c = document.querySelector('input[name="'+name+'"]:checked'); return c ? c.value : ""; }
+function collect(){
+  return { nev:$("dName").value.trim(), adoszam:$("dTax").value.trim(), email:$("dEmail").value.trim(),
+    valasztas:val("dChoice"), foglalkozas:val("dOcc"), cegesSzamlazas:$("dComp").checked,
+    bevetel:parse($("dRev").value), megjegyzes:$("dNote").value.trim().slice(0,2000), bekuldve:new Date().toISOString(), hataridoben: new Date() <= DEADLINE };
+}
+function showStatus(cls, msg){ const s = $("dStatus"); s.className = "status " + cls; s.textContent = msg; s.hidden = false; }
+function asText(d){
+  return "KATA 2027 nyilatkozat\nNév: " + d.nev + "\nAdószám: " + d.adoszam + "\nE-mail: " + d.email + "\nVálasztott adózási mód: " + d.valasztas +
+    "\nFoglalkozás: " + d.foglalkozas + "\nCégeknek is számlázok: " + (d.cegesSzamlazas ? "igen" : "nem") + "\nVárható bevétel: " + (d.bevetel ? fmt(d.bevetel) : "-") +
+    "\nMegjegyzés: " + (d.megjegyzes || "-") + "\nDátum: " + new Date(d.bekuldve).toLocaleString("hu-HU") + (d.hataridoben ? "" : "\n(A határidő után küldve.)");
+}
+$("declForm").addEventListener("submit", e => {
+  e.preventDefault();
+  const d = collect();
+  const missing = [];
+  if (!d.nev) missing.push("név"); if (!d.adoszam) missing.push("adószám"); if (!/^\S+@\S+\.\S+$/.test(d.email)) missing.push("érvényes e-mail-cím");
+  if (!d.valasztas) missing.push("adózási mód"); if (!$("dAck").checked) missing.push("a tájékoztató elfogadása");
+  if (missing.length) { showStatus("bad", "Kérlek, töltsd ki: " + missing.join(", ") + "."); return; }
+  store.set("kata-decl-v1", d);
+  showStatus("ok", "Megnyitottam a levelezőprogramodat a kitöltött nyilatkozattal. Már csak az Elküldés gombot kell megnyomnod. Ha nem nyílt meg, másold ki az alábbi szöveget, és küldd el e-mailben.");
+  showFallback(d);
+  location.href = "mailto:" + CONFIG.firmEmail + "?subject=" + encodeURIComponent("KATA 2027 nyilatkozat: " + d.nev) + "&body=" + encodeURIComponent(asText(d));
+});
+function showFallback(d){ $("fbText").textContent = asText(d); $("fallback").hidden = false; }
+$("fbCopy").addEventListener("click", () => {
+  const t = $("fbText").textContent;
+  navigator.clipboard.writeText(t).then(() => $("fbCopy").textContent = "Kimásolva").catch(() => { const r = document.createRange(); r.selectNodeContents($("fbText")); const s = getSelection(); s.removeAllRanges(); s.addRange(r); });
+});
+
+(function(){ const x = store.get("kata-decl-v1"); if (!x) return;
+  $("dName").value = x.nev || ""; $("dTax").value = x.adoszam || ""; $("dEmail").value = x.email || ""; $("dNote").value = x.megjegyzes || "";
+  if (x.bevetel) $("dRev").value = (+x.bevetel).toLocaleString("hu-HU").replace(/ /g," "); $("dComp").checked = !!x.cegesSzamlazas;
+  document.querySelectorAll('input[name="dChoice"]').forEach(r => r.checked = r.value === x.valasztas);
+  document.querySelectorAll('input[name="dOcc"]').forEach(r => r.checked = r.value === x.foglalkozas);
+})();
+</script>
+</body>
+</html>
