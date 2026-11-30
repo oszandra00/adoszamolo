@@ -71,7 +71,7 @@ export default async function middleware(request) {
       return new Response(null, {
         status: 303,
         headers: {
-          location: url.pathname,
+          location: url.pathname + url.search,
           'set-cookie': `${COOKIE}=${good}; Path=/ugyfeleknek; Max-Age=2592000; HttpOnly; Secure; SameSite=Lax`,
           'cache-control': 'no-store'
         }

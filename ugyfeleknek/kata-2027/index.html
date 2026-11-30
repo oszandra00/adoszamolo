@@ -264,6 +264,7 @@ footer a{color:var(--accent)}
   </ul>
   <span>Utoljára frissítve: 2026. november 30.</span>
   <span>Ez a tájékoztató nem minősül egyedi adótanácsadásnak.</span>
+  <span>Ha a személyes linkeddel nyitod meg az oldalt, rögzítem, hogy megnyitottad, és a beküldött nyilatkozatot is megkapom. Ezeket kizárólag a KATA-választásod ügyintézéséhez használom.</span>
   <span>adóflow · Némethné Oláh Alexandra · <a href="mailto:olahalexandra97@gmail.com">olahalexandra97@gmail.com</a> · 06 70 648 4202</span>
 </footer>
 </div>
@@ -273,6 +274,7 @@ footer a{color:var(--accent)}
 const CONFIG = {
   firmName: "adóflow · Némethné Oláh Alexandra",
   firmEmail: "olahalexandra97@gmail.com",
+  formKey: "",                 // Web3Forms access key: ha ki van töltve, a megnyitás és a nyilatkozat automatikusan érkezik
   deadline: "2026-12-04T23:59:59+01:00",   // nyilatkozat beküldési határideje
   deadlineText: "december 4. (péntek) éjfélig",
   newKata: { limit: 22000000, monthlyMain: 100000, monthlySide: 50000, compRate: 0.15, overRate: 0.40 },
@@ -291,6 +293,14 @@ const store = { get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){r
 $("firmLine").textContent = CONFIG.firmName + " · Csak szerződéses ügyfeleimnek";
 $("fbEmail").textContent = CONFIG.firmEmail;
 const DEADLINE = new Date(CONFIG.deadline);
+const CODE = (() => { const q = (new URLSearchParams(location.search).get("k") || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8);
+  if (q) store.set("kata-kod", q); return q || store.get("kata-kod") || ""; })();
+async function sendForm(fields) {
+  const r = await fetch("https://api.web3forms.com/submit", { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" },
+    body: JSON.stringify(Object.assign({ access_key: CONFIG.formKey, from_name: "adóflow KATA 2027", botcheck: false }, fields)) });
+  const j = await r.json().catch(() => ({})); if (!r.ok || j.success === false) throw new Error("send failed"); return j;
+}
+if (CONFIG.formKey && CODE) { try { if (!sessionStorage.getItem("kata-open")) { sessionStorage.setItem("kata-open", "1"); sendForm({ subject: "KATA 2027: megnyitotta " + CODE, "Ügyfélkód": CODE, "Esemény": "Megnyitotta a tájékoztatót", "Időpont": new Date().toLocaleString("hu-HU") }).catch(() => {}); } } catch (e) {} }
 $("deadlineText1").textContent = CONFIG.deadlineText; $("deadlineText2").textContent = CONFIG.deadlineText;
 (function(){ const left = DEADLINE - new Date(); const p = $("deadlinePill");
   if (left < 0) { p.className = "pill bad"; p.textContent = "A határidő lejárt"; }
@@ -444,17 +454,17 @@ syncPlan();
 /* ---------- Nyilatkozat + iroda nézet ---------- */
 function val(name){ const c = document.querySelector('input[name="'+name+'"]:checked'); return c ? c.value : ""; }
 function collect(){
-  return { nev:$("dName").value.trim(), adoszam:$("dTax").value.trim(), email:$("dEmail").value.trim(),
+  return { kod:CODE, nev:$("dName").value.trim(), adoszam:$("dTax").value.trim(), email:$("dEmail").value.trim(),
     valasztas:val("dChoice"), foglalkozas:val("dOcc"), cegesSzamlazas:$("dComp").checked,
     bevetel:parse($("dRev").value), megjegyzes:$("dNote").value.trim().slice(0,2000), bekuldve:new Date().toISOString(), hataridoben: new Date() <= DEADLINE };
 }
 function showStatus(cls, msg){ const s = $("dStatus"); s.className = "status " + cls; s.textContent = msg; s.hidden = false; }
 function asText(d){
-  return "KATA 2027 nyilatkozat\nNév: " + d.nev + "\nAdószám: " + d.adoszam + "\nE-mail: " + d.email + "\nVálasztott adózási mód: " + d.valasztas +
+  return "KATA 2027 nyilatkozat" + (d.kod ? "\nÜgyfélkód: " + d.kod : "") + "\nNév: " + d.nev + "\nAdószám: " + d.adoszam + "\nE-mail: " + d.email + "\nVálasztott adózási mód: " + d.valasztas +
     "\nFoglalkozás: " + d.foglalkozas + "\nCégeknek is számlázok: " + (d.cegesSzamlazas ? "igen" : "nem") + "\nVárható bevétel: " + (d.bevetel ? fmt(d.bevetel) : "-") +
     "\nMegjegyzés: " + (d.megjegyzes || "-") + "\nDátum: " + new Date(d.bekuldve).toLocaleString("hu-HU") + (d.hataridoben ? "" : "\n(A határidő után küldve.)");
 }
-$("declForm").addEventListener("submit", e => {
+$("declForm").addEventListener("submit", async e => {
   e.preventDefault();
   const d = collect();
   const missing = [];
@@ -462,6 +472,13 @@ $("declForm").addEventListener("submit", e => {
   if (!d.valasztas) missing.push("adózási mód"); if (!$("dAck").checked) missing.push("a tájékoztató elfogadása");
   if (missing.length) { showStatus("bad", "Kérlek, töltsd ki: " + missing.join(", ") + "."); return; }
   store.set("kata-decl-v1", d);
+  if (CONFIG.formKey) {
+    $("dSubmit").disabled = true; showStatus("n", "Küldés folyamatban…");
+    try { await sendForm({ subject: "KATA 2027 nyilatkozat: " + d.nev + (d.kod ? " (" + d.kod + ")" : ""), replyto: d.email, "Nyilatkozat": asText(d) });
+      showStatus("ok", "Köszönöm! Megkaptam a nyilatkozatodat (" + d.valasztas + "). Ha módosítani szeretnél, küldd el újra."); $("fallback").hidden = true; return; }
+    catch (err) { showStatus("bad", "Az automatikus küldés nem sikerült, ezért megnyitom a levelezőprogramodat."); }
+    finally { $("dSubmit").disabled = false; }
+  }
   showStatus("ok", "Megnyitottam a levelezőprogramodat a kitöltött nyilatkozattal. Már csak az Elküldés gombot kell megnyomnod. Ha nem nyílt meg, másold ki az alábbi szöveget, és küldd el e-mailben.");
   showFallback(d);
   location.href = "mailto:" + CONFIG.firmEmail + "?subject=" + encodeURIComponent("KATA 2027 nyilatkozat: " + d.nev) + "&body=" + encodeURIComponent(asText(d));
